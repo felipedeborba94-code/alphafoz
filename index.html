@@ -2469,7 +2469,15 @@ async function init(){
     if(!ok) return;
     document.getElementById('loadtxt').textContent='CARREGANDO...';
     var r1=await sb.from('obras').select('*').order('id');
-    var r2=await sb.from('lancamentos').select('*').order('id');
+    // Supabase limita 1000 linhas por consulta: busca em páginas para não cortar os lançamentos mais novos
+    var r2={data:[],error:null};
+    for(var pg=0;;pg+=1000){
+      var rp=await sb.from('lancamentos').select('*').order('id').range(pg,pg+999);
+      if(rp.error){ r2.error=rp.error; break; }
+      r2.data=r2.data.concat(rp.data||[]);
+      if(!rp.data||rp.data.length<1000) break;
+    }
+    if(r2.error){ showErr('Erro ao carregar lançamentos: '+r2.error.message); return; }
     var r3=await sb.from('itens_padrao').select('*').order('nome');
     var r4=await sb.from('recebimentos').select('*').order('data');
     var r5=await sb.from('contratos_clientes').select('*');
