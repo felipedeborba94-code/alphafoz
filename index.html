@@ -654,23 +654,28 @@ function go(id, btn){
   else if(id==='caixa') renderCaixa();
 }
 
+// Extra conta como custo de obra, exceto administrativo/projetos/terreno (etapas abaixo)
+var ETAPAS_NAO_OBRA=['Projeto Arquitetônico e Complementares','Aquisição do Terreno'];
+function extraDeObra(l){ return l.tipo==='Extra' && ETAPAS_NAO_OBRA.indexOf(l.etapa)<0; }
+
 function renderDash(){
   buildSel('ds-sel','d');
   var found = null;
   for(var i=0;i<obras.length;i++){ if(Number(obras[i].id)===Number(obraId)){ found=obras[i]; break; } }
   if(!found) return;
   var la = lancs.filter(function(l){ return Number(l.obra_id)===Number(obraId); });
-  var mat=0, mo=0, ter=0;
+  var mat=0, mo=0, ter=0, exo=0;
   for(var i=0;i<la.length;i++){
     if(la[i].tipo==='Material') mat+=la[i].valor||0;
     else if(la[i].tipo==='Mão de Obra'||la[i].tipo==='Mao de Obra') mo+=la[i].valor||0;
     else if(la[i].tipo==='Terreno/Taxas') ter+=la[i].valor||0;
+    else if(extraDeObra(la[i])) exo+=la[i].valor||0;
   }
-  var custo=mat+mo;
+  var custo=mat+mo+exo;
   var m2v=found.m2>0?custo/found.m2:0;
   document.getElementById('ds-cards').innerHTML=
-    '<div class="sc gold"><div class="lb">Custo Obra (Mat+MO)</div><div class="vl">'+fmt(custo)+'</div><div class="sb">'+found.m2+' m² · '+found.local+'</div></div>'+
-    '<div class="sc"><div class="lb">Custo por m²</div><div class="vl">'+fmt(m2v)+'</div><div class="sb">Sem terreno · '+found.m2+' m²</div></div>'+
+    '<div class="sc gold"><div class="lb">Custo Obra (Mat+MO+Extras)</div><div class="vl">'+fmt(custo)+'</div><div class="sb">'+found.m2+' m² · '+found.local+'</div></div>'+
+    '<div class="sc"><div class="lb">Custo por m²</div><div class="vl">'+fmt(m2v)+'</div><div class="sb">Sem terreno e adm. · '+found.m2+' m²</div></div>'+
     '<div class="sc"><div class="lb">Materiais</div><div class="vl">'+fmt(mat)+'</div><div class="sb">'+(custo>0?Math.round(mat/custo*100):0)+'% do custo</div></div>'+
     '<div class="sc"><div class="lb">Mão de Obra</div><div class="vl">'+fmt(mo)+'</div><div class="sb">Terreno: '+fmt(ter)+'</div></div>';
   var em={};
@@ -894,12 +899,13 @@ function renderObras(){
   for(var i=0;i<obras.length;i++){
     var o=obras[i];
     var la=lancs.filter(function(l){ return Number(l.obra_id)===Number(o.id); });
-    var mat=0,mo=0;
+    var mat=0,mo=0,ex2=0;
     for(var j=0;j<la.length;j++){
       if(la[j].tipo==='Material') mat+=la[j].valor||0;
       else if(la[j].tipo==='Mão de Obra'||la[j].tipo==='Mao de Obra') mo+=la[j].valor||0;
+      else if(extraDeObra(la[j])) ex2+=la[j].valor||0;
     }
-    var custo=mat+mo;
+    var custo=mat+mo+ex2;
     var m2v=o.m2>0?Math.round(custo/o.m2):0;
     var orcObra=orcamentos.filter(function(x){return Number(x.obra_id)===Number(o.id);});
     var orcTotal=orcObra.reduce(function(s,x){return s+(Number(x.valor_orcado)||0);},0);
